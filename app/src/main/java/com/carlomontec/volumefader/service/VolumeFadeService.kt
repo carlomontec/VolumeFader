@@ -11,6 +11,8 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
+import java.util.Locale
 import androidx.core.app.NotificationCompat
 import com.carlomontec.volumefader.MainActivity
 import com.carlomontec.volumefader.R
@@ -38,9 +40,11 @@ class VolumeFadeService : Service() {
     private lateinit var mediaController: MediaPlaybackController
     private lateinit var notificationManager: NotificationManager
 
-    private var initialVolume: Int = 0
+    private var endTimeMs: Long = 0L
     private var totalDurationMs: Long = 0L
-    private var elapsedMs: Long = 0L
+    private var segmentStartTimeMs: Long = 0L
+    private var segmentStartVolume: Int = 0
+    private var lastSetVolume: Int = 0
     private var curve: FadeCurve = FadeCurve.LOGARITHMIC
     private var pauseMediaOnFinish: Boolean = true
 
@@ -126,9 +130,13 @@ class VolumeFadeService : Service() {
         fadeJob?.cancel()
         wakeLock?.acquire(minutes * 60 * 1000L + 60_000L)
 
-        initialVolume = audioManager.currentVolume
+        val nowMs = SystemClock.elapsedRealtime()
+        val initialVol = audioManager.currentVolume
         totalDurationMs = minutes * 60 * 1000L
-        elapsedMs = 0L
+        endTimeMs = nowMs + totalDurationMs
+        segmentStartTimeMs = nowMs
+        segmentStartVolume = initialVol
+        lastSetVolume = initialVol
 
         val initialNotification = buildNotification(totalDurationMs)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -141,18 +149,40 @@ class VolumeFadeService : Service() {
             startForeground(NOTIFICATION_ID, initialNotification)
         }
 
+        _statusFlow.value = FadeStatus.Running(
+            totalDurationMs = totalDurationMs,
+            remainingMs = totalDurationMs,
+            currentVolumeStep = initialVol,
+            maxVolumeStep = audioManager.maxVolume,
+            targetVolumePercent = 1.0f
+        )
+
         fadeJob = serviceScope.launch {
             val updateIntervalMs = 1000L
-            while (isActive && elapsedMs < totalDurationMs) {
-                delay(updateIntervalMs)
-                elapsedMs += updateIntervalMs
+            while (isActive) {
+                val tickNowMs = SystemClock.elapsedRealtime()
+                if (tickNowMs >= endTimeMs) break
 
-                val progress = (elapsedMs.toFloat() / totalDurationMs).coerceIn(0.0f, 1.0f)
+                val actualVolume = audioManager.currentVolume
+                if (actualVolume != lastSetVolume) {
+                    // Option 1: Re-anchor fade from the user's new volume to reach 0 at the same endTimeMs.
+                    segmentStartTimeMs = tickNowMs
+                    segmentStartVolume = actualVolume
+                    lastSetVolume = actualVolume
+                }
+
+                val segmentDurationMs = (endTimeMs - segmentStartTimeMs).coerceAtLeast(1L)
+                val segmentElapsedMs = (tickNowMs - segmentStartTimeMs).coerceAtLeast(0L)
+                val progress = (segmentElapsedMs.toFloat() / segmentDurationMs).coerceIn(0.0f, 1.0f)
                 val factor = curve.calculateVolumeFactor(progress)
+                val targetStep = audioManager.computeVolumeStep(segmentStartVolume, factor)
 
-                audioManager.setVolumeFraction(initialVolume, factor)
+                if (targetStep != lastSetVolume) {
+                    audioManager.setVolume(targetStep, showUi = false)
+                    lastSetVolume = targetStep
+                }
 
-                val remainingMs = (totalDurationMs - elapsedMs).coerceAtLeast(0L)
+                val remainingMs = (endTimeMs - tickNowMs).coerceAtLeast(0L)
                 _statusFlow.value = FadeStatus.Running(
                     totalDurationMs = totalDurationMs,
                     remainingMs = remainingMs,
@@ -162,6 +192,7 @@ class VolumeFadeService : Service() {
                 )
 
                 notificationManager.notify(NOTIFICATION_ID, buildNotification(remainingMs))
+                delay(updateIntervalMs)
             }
 
             // Fade completed
@@ -175,8 +206,15 @@ class VolumeFadeService : Service() {
     }
 
     private fun extendDuration(extraMs: Long) {
+        val nowMs = SystemClock.elapsedRealtime()
+        endTimeMs += extraMs
         totalDurationMs += extraMs
-        val remainingMs = (totalDurationMs - elapsedMs).coerceAtLeast(0L)
+        segmentStartTimeMs = nowMs
+        segmentStartVolume = audioManager.currentVolume
+        lastSetVolume = segmentStartVolume
+
+        val remainingMs = (endTimeMs - nowMs).coerceAtLeast(0L)
+        wakeLock?.acquire(remainingMs + 60_000L)
         notificationManager.notify(NOTIFICATION_ID, buildNotification(remainingMs))
     }
 
@@ -190,7 +228,7 @@ class VolumeFadeService : Service() {
         val totalSecs = (remainingMs / 1000).coerceAtLeast(0)
         val minutes = totalSecs / 60
         val seconds = totalSecs % 60
-        val timeString = String.format("%02d:%02d", minutes, seconds)
+        val timeString = String.format(Locale.US, "%02d:%02d", minutes, seconds)
 
         val activityIntent = Intent(this, MainActivity::class.java).let {
             PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE)

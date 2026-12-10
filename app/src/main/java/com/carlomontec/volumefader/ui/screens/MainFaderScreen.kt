@@ -1,58 +1,48 @@
 package com.carlomontec.volumefader.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.HourglassBottom
-import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.VolumeDown
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carlomontec.volumefader.audio.AudioVolumeManager
 import com.carlomontec.volumefader.audio.FadeCurve
 import com.carlomontec.volumefader.model.FadeStatus
 import com.carlomontec.volumefader.service.VolumeFadeService
@@ -63,56 +53,109 @@ import com.carlomontec.volumefader.ui.theme.DeepBlack
 import com.carlomontec.volumefader.ui.theme.SurfaceDark
 import com.carlomontec.volumefader.ui.theme.TextPrimary
 import com.carlomontec.volumefader.ui.theme.TextSecondary
+import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MainFaderScreen(
     onStartFade: (durationMinutes: Int, curve: FadeCurve, pauseOnFinish: Boolean) -> Unit,
     onStopFade: () -> Unit
 ) {
+    val context = LocalContext.current
+    val audioVolumeManager = remember { AudioVolumeManager(context) }
     val status by VolumeFadeService.statusFlow.collectAsState()
 
-    var durationMinutes by remember { mutableFloatStateOf(30f) }
-    var selectedCurve by remember { mutableStateOf(FadeCurve.LOGARITHMIC) }
-    var pauseOnFinish by remember { mutableStateOf(true) }
+    var inputMinutesText by remember { mutableStateOf("30") }
+    val currentDeviceVol by remember(audioVolumeManager) {
+        audioVolumeManager.observeMusicVolume()
+    }.collectAsState(initial = audioVolumeManager.currentVolume)
 
     val isRunning = status is FadeStatus.Running
     val runningStatus = status as? FadeStatus.Running
 
     Column(
-        modifier = compColumnModifier(),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DeepBlack)
+            .systemBarsPadding()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // Header
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 24.dp),
-            verticalAlignment = Alignment.CenterVertically
+        // App Title
+        Text(
+            text = "VolumeFader POC",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = TextPrimary,
+            modifier = Modifier.padding(top = 16.dp)
+        )
+        Text(
+            text = "Linear sleep timer proof of concept",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary
+        )
+
+        // Device Volume & POC Immediate Hardware Check Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = SurfaceDark)
         ) {
-            Icon(
-                imageVector = Icons.Default.GraphicEq,
-                contentDescription = null,
-                tint = AccentTeal,
-                modifier = Modifier.size(32.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(
-                    text = "VolumeFader",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = TextPrimary
-                )
-                Text(
-                    text = "Acoustic sleep timer",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "Hardware Stream Verification",
+                    style = MaterialTheme.typography.titleSmall,
                     color = TextSecondary
                 )
+                Spacer(modifier = Modifier.height(6.dp))
+                val displayedVol = if (isRunning && runningStatus != null) {
+                    runningStatus.currentVolumeStep
+                } else {
+                    currentDeviceVol
+                }
+                Text(
+                    text = "Current Volume: $displayedVol / ${audioVolumeManager.maxVolume}",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AccentTeal
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            audioVolumeManager.testStepDown()
+                        },
+                        modifier = Modifier.weight(1f),
+                        enabled = !isRunning
+                    ) {
+                        Icon(Icons.Default.VolumeDown, contentDescription = null, tint = AccentTeal)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Test Vol -", color = TextPrimary)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            audioVolumeManager.testStepUp()
+                        },
+                        modifier = Modifier.weight(1f),
+                        enabled = !isRunning
+                    ) {
+                        Icon(Icons.Default.VolumeUp, contentDescription = null, tint = AccentTeal)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Test Vol +", color = TextPrimary)
+                    }
+                }
             }
         }
 
-        // Active Timer Display
+        // Live Counter Card (Shows either the countdown or the input field)
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -121,7 +164,7 @@ fun MainFaderScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(28.dp),
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (isRunning && runningStatus != null) {
@@ -130,186 +173,48 @@ fun MainFaderScreen(
                     val secs = remainingSeconds % 60
 
                     Text(
-                        text = String.format("%02d:%02d", mins, secs),
-                        fontSize = 58.sp,
+                        text = "Time Remaining",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = TextSecondary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = String.format(Locale.US, "%02d:%02d", mins, secs),
+                        fontSize = 64.sp,
                         fontWeight = FontWeight.Light,
                         fontFamily = FontFamily.Monospace,
                         color = AccentTeal
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                } else {
                     Text(
-                        text = "Volume: ${runningStatus.currentVolumeStep} / ${runningStatus.maxVolumeStep}",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = "Set Fade Duration",
+                        style = MaterialTheme.typography.titleSmall,
                         color = TextSecondary
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    LinearProgressIndicator(
-                        progress = {
-                            val total = runningStatus.totalDurationMs.toFloat()
-                            if (total > 0) (runningStatus.remainingMs.toFloat() / total).coerceIn(0f, 1f) else 0f
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp)),
-                        color = AccentTeal,
-                        trackColor = CardDark,
-                    )
-                } else {
-                    Text(
-                        text = "${durationMinutes.toInt()} min",
-                        fontSize = 54.sp,
-                        fontWeight = FontWeight.Light,
-                        fontFamily = FontFamily.Monospace,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = "Fade duration",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
+                    OutlinedTextField(
+                        value = inputMinutesText,
+                        onValueChange = { inputMinutesText = it.filter { ch -> ch.isDigit() } },
+                        label = { Text("Minutes") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary,
+                            focusedBorderColor = AccentTeal,
+                            unfocusedBorderColor = CardDark,
+                            focusedLabelColor = AccentTeal,
+                            unfocusedLabelColor = TextSecondary
+                        ),
+                        modifier = Modifier.fillMaxWidth(0.7f)
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.weight(1f))
 
-        if (!isRunning) {
-            // Preset Pills
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(15, 30, 45, 60).forEach { mins ->
-                    val isSelected = durationMinutes.toInt() == mins
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { durationMinutes = mins.toFloat() },
-                        label = { Text("${mins}m") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AccentTeal.copy(alpha = 0.2f),
-                            selectedLabelColor = AccentTeal
-                        )
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Duration Slider
-            Slider(
-                value = durationMinutes,
-                onValueChange = { durationMinutes = it },
-                valueRange = 1f..120f,
-                steps = 118,
-                colors = SliderDefaults.colors(
-                    thumbColor = AccentTeal,
-                    activeTrackColor = AccentTeal,
-                    inactiveTrackColor = CardDark
-                )
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Fade Curve Selection
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceDark)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Fade Characteristic",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    FadeCurve.entries.forEach { curve ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (selectedCurve == curve) CardDark else SurfaceDark)
-                                .clickable { selectedCurve = curve }
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = curve.displayName,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (selectedCurve == curve) AccentTeal else TextPrimary
-                                )
-                                Text(
-                                    text = curve.description,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextSecondary
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Action on Finish: Pause Media
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceDark)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MusicOff,
-                            contentDescription = null,
-                            tint = TextSecondary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "Pause Media On Zero",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = TextPrimary
-                            )
-                            Text(
-                                text = "Stop music playback when timer concludes",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
-                            )
-                        }
-                    }
-                    Switch(
-                        checked = pauseOnFinish,
-                        onCheckedChange = { pauseOnFinish = it },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = AccentTeal,
-                            checkedTrackColor = AccentTeal.copy(alpha = 0.3f)
-                        )
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.weight(1f, fill = false))
-        Spacer(modifier = Modifier.height(28.dp))
-
-        // Main CTA Button
+        // Start / Stop Action Button
         if (isRunning) {
             Button(
                 onClick = onStopFade,
@@ -322,16 +227,20 @@ fun MainFaderScreen(
                 Icon(Icons.Default.Stop, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Cancel Fade",
+                    text = "Stop",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold
                 )
             }
         } else {
+            val parsedMinutes = inputMinutesText.toIntOrNull() ?: 0
+            val isInputValid = parsedMinutes > 0
+
             Button(
                 onClick = {
-                    onStartFade(durationMinutes.toInt(), selectedCurve, pauseOnFinish)
+                    onStartFade(parsedMinutes, FadeCurve.LINEAR, true)
                 },
+                enabled = isInputValid,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -341,7 +250,7 @@ fun MainFaderScreen(
                 Icon(Icons.Default.PlayArrow, contentDescription = null, tint = DeepBlack)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Start Sleep Timer",
+                    text = "Start",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = DeepBlack
@@ -349,13 +258,4 @@ fun MainFaderScreen(
             }
         }
     }
-}
-
-@Composable
-private fun compColumnModifier(): Modifier {
-    return Modifier
-        .fillMaxSize()
-        .background(DeepBlack)
-        .padding(horizontal = 24.dp, vertical = 32.dp)
-        .verticalScroll(rememberScrollState())
 }
