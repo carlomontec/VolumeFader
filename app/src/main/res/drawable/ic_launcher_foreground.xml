@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle circular track -->
+    <path
+        android:pathData="M 54,28 A 26,26 0 1,1 53.99,28 Z"
+        android:strokeColor="#242424"
+        android:strokeWidth="2.4" />
+
+    <!-- Open 270-degree sleep timer arc -->
+    <path
+        android:pathData="M 54,28 A 26,26 0 1,1 28,54"
+        android:strokeColor="#9E9E9E"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round" />
+
+    <!-- Leading edge dot -->
+    <path
+        android:fillColor="#BDBDBD"
+        android:pathData="M 28,54 m -2.6,0 a 2.6,2.6 0 1,0 5.2,0 a 2.6,2.6 0 1,0 -5.2,0" />
+
+    <!-- Descending volume fade bars -->
+    <path
+        android:pathData="M 42,43 L 42,63"
+        android:strokeColor="#BDBDBD"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M 50,48 L 50,63"
+        android:strokeColor="#9E9E9E"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M 58,54 L 58,63"
+        android:strokeColor="#757575"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M 66,60 L 66,63"
+        android:strokeColor="#525252"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round" />
+</vector>

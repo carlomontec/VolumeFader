@@ -5,13 +5,13 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 
 private val DarkColorScheme = darkColorScheme(
-    primary = AccentTeal,
-    onPrimary = DeepBlack,
-    surface = SurfaceDark,
-    onSurface = TextPrimary,
-    background = DeepBlack,
-    onBackground = TextPrimary,
-    error = AccentRed
+    primary = OledTextPrimary,
+    onPrimary = OledBlack,
+    surface = OledBlack,
+    onSurface = OledTextPrimary,
+    background = OledBlack,
+    onBackground = OledTextPrimary,
+    error = OledRingFade
 )
 
 @Composable

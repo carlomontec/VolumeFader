@@ -2,10 +2,24 @@ package com.carlomontec.volumefader.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val DeepBlack = Color(0xFF0F1115)
-val SurfaceDark = Color(0xFF181B22)
-val CardDark = Color(0xFF222631)
-val AccentTeal = Color(0xFF2DD4BF)
-val TextPrimary = Color(0xFFF1F5F9)
-val TextSecondary = Color(0xFF94A3B8)
-val AccentRed = Color(0xFFF87171)
+val OledBlack = Color(0xFF000000)
+
+// Standard dark (comfortable low-light, brighter grays on pure OLED black)
+val OledButtonBg = Color(0xFF181818)
+val OledTrack = Color(0xFF262626)
+val OledBorder = Color(0xFF4A4A4A)
+val OledRingHold = Color(0xFF8E8E8E)
+val OledRingFade = Color(0xFFC2C2C2)
+val OledTextPrimary = Color(0xFFD4D4D4)
+val OledTextSecondary = Color(0xFF969696)
+val OledTextMuted = Color(0xFF6E6E6E)
+
+// Sleep Mode (ultra-dim pitch-black)
+val SleepButtonBg = Color(0xFF0A0A0A)
+val SleepTrack = Color(0xFF111111)
+val SleepBorder = Color(0xFF1D1D1D)
+val SleepRingHold = Color(0xFF333333)
+val SleepRingFade = Color(0xFF4A4A4A)
+val SleepTextPrimary = Color(0xFF525252)
+val SleepTextSecondary = Color(0xFF363636)
+val SleepTextMuted = Color(0xFF262626)

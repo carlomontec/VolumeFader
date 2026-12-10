@@ -2,94 +2,48 @@
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android_8.0+-green.svg)](https://developer.android.com)
+[![Releases](https://img.shields.io/github/v/release/carlomontec/VolumeFader?label=Download%20APK)](https://github.com/carlomontec/VolumeFader/releases)
 
-**VolumeFader** is a lightweight, background-resilient sleep timer application for Android that smoothly attenuates media volume to zero across a user-defined duration.
-
----
-
-## Technical Overview
-
-Most default sleep timers on Android either stop media abruptly at the end of a countdown or step the volume linearly across discrete hardware levels, creating sudden drop-offs at low levels due to human auditory perception. 
-
-VolumeFader addresses this by:
-1. **Perceptual Loudness Modeling:** Providing mathematical interpolation curves (Logarithmic/dB, Linear, and Exponential) that mitigate the perceived volume drop between low stream steps.
-2. **Reliable Background Execution:** Operating within an Android Foreground Service with low-power wake-lock safeguards against aggressive Doze mode CPU throttling.
-3. **Playback Clean-Up:** Optionally dispatching a global media pause key event (`KEYCODE_MEDIA_PAUSE`) once the volume hits zero, ensuring background streaming services do not drain battery overnight.
+A lightweight, non-intrusive Android app that fades your media volume to zero over a set duration and pauses playback. It is practical for putting music or podcasts on before going to sleep—built for personal use, free, open source, and shared here in case it is useful to someone else.
 
 ---
 
-## Fade Curves & Mathematical Modeling
+## Screenshots
 
-Given duration $T$, elapsed time $t \in [0, T]$, and normalized progress $p = \frac{t}{T} \in [0, 1]$, the remaining factor $r = 1 - p \in [1, 0]$ is mapped to volume factor $f(r) \in [0, 1]$:
-
-### 1. Perceptual Loudness (Logarithmic / dB Compensation)
-Human auditory sensation scales logarithmically with sound pressure level (Weber-Fechner law). A linear decrease in hardware steps causes perceived volume to plunge too quickly at the tail. The perceptual curve maintains gradual attenuation at lower levels:
-
-$$f_{\text{perceptual}}(r) = \frac{\ln(1 + 9r)}{\ln(10)}$$
-
-### 2. Linear
-A steady, proportional reduction across elapsed time:
-
-$$f_{\text{linear}}(r) = r$$
-
-### 3. Exponential
-A decay profile that drops quickly from loud baseline levels and spends the majority of the duration in low, unobtrusive ambient levels:
-
-$$f_{\text{exponential}}(r) = r^2$$
+| Rotary Timer | Live Fade | OLED Sleep Mode | Advanced Settings |
+| :---: | :---: | :---: | :---: |
+| ![Idle rotary timer](docs/screenshots/idle.png) | ![Active volume fade](docs/screenshots/fading.png) | ![Ultra-dim sleep mode](docs/screenshots/sleep_mode.png) | ![Advanced settings sheet](docs/screenshots/advanced.png) |
 
 ---
 
-## Architecture
+## What It Does
 
-The project follows standard Android Jetpack architecture principles with single-responsibility modularity:
-
-```
-app/src/main/java/com/carlomontec/volumefader/
-├── MainActivity.kt               # Jetpack Compose UI container & permission handling
-├── audio/
-│   ├── AudioVolumeManager.kt     # Low-level AudioManager interface & silent stream stepping
-│   ├── FadeCurve.kt              # Attenuation curve implementations
-│   └── MediaPlaybackController.kt# MediaSession / KEYCODE_MEDIA_PAUSE broadcaster
-├── model/
-│   └── FadeModels.kt             # Domain configurations and reactive status models
-├── service/
-│   └── VolumeFadeService.kt      # Foreground Service, Notification management & tick loop
-└── ui/
-    ├── screens/
-    │   └── MainFaderScreen.kt    # Compose interface, presets, slider, and live timer
-    └── theme/
-        ├── Color.kt
-        └── Theme.kt              # High-contrast, dark-first sleep palette
-```
+* **Rotary timer (`1–60 min`):** Drag or tap around the circle to set the fade duration.
+* **Hold before fade (`1`, `3`, or `10 min`):** Keeps your current volume constant for a few minutes before starting the fade.
+* **Pauses media at zero:** Sends a pause signal when the volume reaches `0` (works with Tidal, Spotify, and standard media players).
+* **Restores volume after pause:** Optionally waits `2.5s` after pausing and returns your phone to its starting volume for the next day.
+* **Pure `#000000` OLED + Sleep Mode:** Uses pure black pixels and low-contrast grays; toggling **`sleep: on`** dims the UI further and lowers the app window brightness.
+* **Quick Settings tile & notification controls:** Start or stop your saved preset from the Quick Settings shade, or tap `+5 min` / `Cancel` from the notification.
+* **Offline:** No ads, no tracking, and no internet permission.
 
 ---
 
-## Building and Development
+## Download & Install
 
-### Prerequisites
-* Android Studio Ladybug (2024.2.1+) or newer
-* Android SDK 35 (compileSdk: 35, minSdk: 26)
-* JDK 17+
+1. Open the [**Releases page**](https://github.com/carlomontec/VolumeFader/releases) on your Android phone and download the latest `.apk` file.
+2. Tap the downloaded file and allow **"Install unknown apps"** when Android prompts you.
+3. **Optional (Xiaomi, Oppo, OnePlus, Huawei):** Open VolumeFader, tap **`...`** in the top-right corner, and if `background battery` says `restricted`, tap it and set Battery to **Unrestricted** so the system does not stop the timer when the screen turns off.
 
-### Compiling via Gradle
-```bash
-# Clone the repository
-git clone git@github.com:carlomontec/VolumeFader.git
-cd VolumeFader
-
-# Run unit tests
-./gradlew test
-
-# Assemble debug APK
-./gradlew assembleDebug
-```
+*(Tip: To add the Quick Settings shortcut, swipe down twice from the top of your screen $\to$ tap the **Edit (pencil)** icon $\to$ drag **VolumeFader** into your tiles.)*
 
 ---
 
-## Author
+## Development
 
-* **Carlo Monjaraz-Tec**
+See [DEVELOPMENT.md](DEVELOPMENT.md) for the technical architecture, fade curve formulas, project structure, and instructions for building from source.
 
-## License
+---
 
-This project is licensed under the Apache 2.0 License - see the [LICENSE](LICENSE) file for details.
+## Author & License
+
+Created by **Carlo Monjaraz-Tec** — licensed under the [Apache 2.0 License](LICENSE).

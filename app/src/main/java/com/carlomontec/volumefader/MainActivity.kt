@@ -2,10 +2,13 @@ package com.carlomontec.volumefader
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.carlomontec.volumefader.audio.FadeCurve
@@ -23,13 +26,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         checkNotificationPermission()
 
         setContent {
             VolumeFaderTheme {
                 MainFaderScreen(
-                    onStartFade = { durationMinutes, curve, pauseOnFinish ->
-                        startFadeService(durationMinutes, curve, pauseOnFinish)
+                    onStartFade = { fadeMinutes, holdMinutes, curve, pauseOnFinish, restoreVolume ->
+                        startFadeService(fadeMinutes, holdMinutes, curve, pauseOnFinish, restoreVolume)
                     },
                     onStopFade = {
                         stopFadeService()
@@ -52,15 +59,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startFadeService(
-        durationMinutes: Int,
+        fadeMinutes: Int,
+        holdMinutes: Int,
         curve: FadeCurve,
-        pauseOnFinish: Boolean
+        pauseOnFinish: Boolean,
+        restoreVolumeAfterPause: Boolean
     ) {
         val intent = VolumeFadeService.startIntent(
             context = this,
-            durationMinutes = durationMinutes,
+            durationMinutes = fadeMinutes,
+            holdMinutes = holdMinutes,
             curve = curve,
-            pauseOnFinish = pauseOnFinish
+            pauseOnFinish = pauseOnFinish,
+            restoreVolumeAfterPause = restoreVolumeAfterPause
         )
         ContextCompat.startForegroundService(this, intent)
     }
