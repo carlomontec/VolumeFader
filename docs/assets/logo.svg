@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 108 108" fill="none">
+  <rect width="108" height="108" rx="28" fill="#080808" stroke="#222222" stroke-width="1.5" />
+
+  <!-- Subtle circular track -->
+  <circle cx="54" cy="54" r="26" stroke="#242424" stroke-width="2.4" />
+
+  <!-- Open 270-degree sleep timer arc -->
+  <path d="M 54,28 A 26,26 0 1,1 28,54" stroke="#9E9E9E" stroke-width="2.8" stroke-linecap="round" />
+
+  <!-- Leading edge dot -->
+  <circle cx="28" cy="54" r="2.6" fill="#BDBDBD" />
+
+  <!-- Descending volume fade bars -->
+  <line x1="42" y1="43" x2="42" y2="63" stroke="#BDBDBD" stroke-width="3.4" stroke-linecap="round" />
+  <line x1="50" y1="48" x2="50" y2="63" stroke="#9E9E9E" stroke-width="3.4" stroke-linecap="round" />
+  <line x1="58" y1="54" x2="58" y2="63" stroke="#757575" stroke-width="3.4" stroke-linecap="round" />
+  <line x1="66" y1="60" x2="66" y2="63" stroke="#525252" stroke-width="3.4" stroke-linecap="round" />
+</svg>

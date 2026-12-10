@@ -1,10 +1,13 @@
-# VolumeFader
+<div align="center">
+  <img src="docs/assets/logo.svg" width="84" alt="VolumeFader logo" />
+  <h1>VolumeFader</h1>
+</div>
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android_8.0+-green.svg)](https://developer.android.com)
 [![Releases](https://img.shields.io/github/v/release/carlomontec/VolumeFader?label=Download%20APK)](https://github.com/carlomontec/VolumeFader/releases)
 
-A lightweight, non-intrusive Android app that fades your media volume to zero over a set duration and pauses playback. It is practical for putting music or podcasts on before going to sleep—built for personal use, free, open source, and shared here in case it is useful to someone else.
+This app is meant to fade out your media volume over time—practical if you want to put music or podcasts on before going to sleep. It is lightweight, non-intrusive, free, and open source; built for personal use and shared here in case it is useful to someone else.
 
 ---
 
@@ -13,6 +16,14 @@ A lightweight, non-intrusive Android app that fades your media volume to zero ov
 | Rotary Timer | Live Fade | OLED Sleep Mode | Advanced Settings |
 | :---: | :---: | :---: | :---: |
 | ![Idle rotary timer](docs/screenshots/idle.png) | ![Active volume fade](docs/screenshots/fading.png) | ![Ultra-dim sleep mode](docs/screenshots/sleep_mode.png) | ![Advanced settings sheet](docs/screenshots/advanced.png) |
+
+---
+
+## How It Fades
+
+You choose a short constant hold (`1`, `3`, or `10 min`) followed by the fade duration (`1–60 min`) and one of three fade curves in **Advanced Settings**:
+
+![Volume vs. time fade curves](docs/assets/fade_curves.png)
 
 ---
 
