@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/assets/logo.svg" width="84" alt="VolumeFader logo" />
+  <img src="docs/assets/logo.svg" width="168" alt="VolumeFader logo" />
   <h1>VolumeFader</h1>
 </div>
 
